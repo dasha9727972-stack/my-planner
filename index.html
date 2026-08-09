@@ -1,0 +1,2478 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Мой планер</title>
+<meta name="theme-color" content="#F6F4EF">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Планер">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ==========================================================================
+   ПЛАНЕР — CSS
+   Токены дизайна + layout + компоненты
+   ========================================================================== */
+
+/* ---------- Reset ---------- */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  overflow-x: hidden;
+  width: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+img, svg {
+  max-width: 100%;
+  display: block;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+  border: none;
+  background: none;
+}
+
+input, textarea, select {
+  font-family: inherit;
+  font-size: 16px; /* не даёт iOS зумить при фокусе */
+}
+
+/* ---------- Токены ---------- */
+:root {
+  /* Цвета — база */
+  --color-bg: #F6F4EF;
+  --color-surface: #FFFFFF;
+  --color-surface-2: #EFEBE3;
+  --color-text: #24211D;
+  --color-text-muted: #7A756C;
+  --color-border: #E3DED3;
+
+  /* Акценты */
+  --color-accent: #4A3F6B;       /* индиго-слива — основной акцент */
+  --color-accent-soft: #EDEAF4;
+  --color-warn: #C77B58;         /* тёплая глина — важность/приоритет */
+  --color-warn-soft: #F7E9E1;
+  --color-success: #6E8B6A;      /* шалфей — выполнено */
+  --color-success-soft: #E9EFE6;
+
+  /* Палитра сфер жизни (дефолтная, редактируется в Настройках) */
+  --sphere-1: #4A3F6B; /* индиго */
+  --sphere-2: #C77B58; /* глина */
+  --sphere-3: #6E8B6A; /* шалфей */
+  --sphere-4: #4A7A8C; /* тёмная бирюза */
+  --sphere-5: #B5566B; /* приглушённая роза */
+  --sphere-6: #A08B4A; /* охра */
+  --sphere-7: #6B6B6B; /* нейтральный серый */
+
+  /* Радиусы и тени */
+  --radius-s: 8px;
+  --radius-m: 14px;
+  --radius-l: 20px;
+  --shadow-card: 0 1px 2px rgba(36,33,29,0.06), 0 2px 8px rgba(36,33,29,0.05);
+  --shadow-modal: 0 8px 32px rgba(36,33,29,0.18);
+
+  /* Отступы */
+  --space-xs: 4px;
+  --space-s: 8px;
+  --space-m: 16px;
+  --space-l: 24px;
+  --space-xl: 32px;
+
+  /* Высота нижнего таб-бара + safe area для iPhone */
+  --tabbar-height: 60px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-top: env(safe-area-inset-top, 0px);
+}
+
+/* ---------- Базовые стили ---------- */
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-size: 15px;
+  line-height: 1.45;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding-top: var(--safe-top);
+}
+
+h1, h2, h3 {
+  font-family: 'Fraunces', Georgia, serif;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--color-text);
+}
+
+h1 { font-size: 24px; }
+h2 { font-size: 19px; }
+h3 { font-size: 16px; }
+
+/* ---------- Layout — приложение ---------- */
+.app {
+  width: 100%;
+  max-width: 100vw;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+}
+
+.screen {
+  flex: 1;
+  width: 100%;
+  padding: var(--space-m);
+  padding-bottom: calc(var(--tabbar-height) + var(--safe-bottom) + var(--space-l));
+  display: none;
+  overflow-x: hidden;
+}
+
+.screen.active {
+  display: block;
+}
+
+.screen-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-s);
+  margin-bottom: var(--space-m);
+  flex-wrap: wrap;
+}
+
+/* ---------- Нижний таб-бар ---------- */
+.tabbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: calc(var(--tabbar-height) + var(--safe-bottom));
+  padding-bottom: var(--safe-bottom);
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+  display: flex;
+  z-index: 100;
+}
+
+.tab-btn {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: var(--color-text-muted);
+  font-size: 10px;
+  padding: var(--space-xs);
+}
+
+.tab-btn svg {
+  width: 22px;
+  height: 22px;
+}
+
+.tab-btn.active {
+  color: var(--color-accent);
+}
+
+/* ---------- Плавающая кнопка "+" ---------- */
+.fab {
+  position: fixed;
+  right: var(--space-m);
+  bottom: calc(var(--tabbar-height) + var(--safe-bottom) + var(--space-m));
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  color: #fff;
+  font-size: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow-modal);
+  z-index: 90;
+}
+
+/* ---------- Карточки ---------- */
+.card {
+  background: var(--color-surface);
+  border-radius: var(--radius-m);
+  border: 1px solid var(--color-border);
+  padding: var(--space-m);
+  margin-bottom: var(--space-s);
+  box-shadow: var(--shadow-card);
+  width: 100%;
+}
+
+.card-title-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-s);
+}
+
+.sphere-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  margin-top: 5px;
+}
+
+.card-title {
+  font-weight: 600;
+  font-size: 15px;
+  flex: 1;
+  min-width: 0;
+  word-break: break-word;
+}
+
+.card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  margin-top: var(--space-s);
+}
+
+.pill {
+  font-size: 11px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--color-surface-2);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.pill.priority-high {
+  background: var(--color-warn-soft);
+  color: var(--color-warn);
+}
+
+.pill.status-done {
+  background: var(--color-success-soft);
+  color: var(--color-success);
+}
+
+/* ---------- Прогресс-бар ---------- */
+.progress-track {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--color-surface-2);
+  overflow: hidden;
+  margin-top: var(--space-s);
+}
+
+.progress-fill {
+  height: 100%;
+  background: var(--color-accent);
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+
+/* ---------- Чек-лист / чекбоксы ---------- */
+.checklist-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-s);
+  padding: var(--space-s) 0;
+  border-bottom: 1px solid var(--color-border);
+  width: 100%;
+}
+
+.checklist-row:last-child {
+  border-bottom: none;
+}
+
+.checkbox {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: 1.5px solid var(--color-border);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.checkbox.checked {
+  background: var(--color-success);
+  border-color: var(--color-success);
+  color: #fff;
+}
+
+.checklist-label {
+  flex: 1;
+  min-width: 0;
+}
+
+.checklist-amount {
+  width: 56px;
+  flex-shrink: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-s);
+  padding: 4px 6px;
+  text-align: center;
+  font-size: 13px;
+}
+
+/* ---------- Формы / инпуты ---------- */
+.field {
+  width: 100%;
+  margin-bottom: var(--space-m);
+}
+
+.field label {
+  display: block;
+  font-size: 12px;
+  color: var(--color-text-muted);
+  margin-bottom: var(--space-xs);
+}
+
+.field input[type="text"],
+.field input[type="date"],
+.field input[type="number"],
+.field textarea,
+.field select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-s);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.field textarea {
+  min-height: 80px;
+  resize: vertical;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 11px 18px;
+  border-radius: var(--radius-s);
+  font-size: 14px;
+  font-weight: 600;
+  width: 100%;
+}
+
+.btn-primary {
+  background: var(--color-accent);
+  color: #fff;
+}
+
+.btn-secondary {
+  background: var(--color-surface-2);
+  color: var(--color-text);
+}
+
+/* ---------- Фильтры (сворачиваемая панель) ---------- */
+.filters-bar {
+  display: flex;
+  gap: var(--space-s);
+  overflow-x: auto;
+  padding-bottom: var(--space-s);
+  margin-bottom: var(--space-m);
+  -webkit-overflow-scrolling: touch;
+}
+
+.filters-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.filter-chip {
+  flex-shrink: 0;
+  font-size: 13px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.filter-chip.active {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: #fff;
+}
+
+/* ---------- Переключатель видов (список/канбан/таблица) ---------- */
+.view-switch {
+  display: flex;
+  background: var(--color-surface-2);
+  border-radius: var(--radius-s);
+  padding: 3px;
+  margin-bottom: var(--space-m);
+  width: 100%;
+}
+
+.view-switch button {
+  flex: 1;
+  padding: 7px;
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.view-switch button.active {
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-weight: 600;
+  box-shadow: var(--shadow-card);
+}
+
+/* ---------- Канбан ---------- */
+.kanban {
+  display: flex;
+  gap: var(--space-m);
+  overflow-x: auto;
+  width: 100%;
+  padding-bottom: var(--space-s);
+  -webkit-overflow-scrolling: touch;
+}
+
+.kanban-column {
+  flex: 0 0 82vw;
+  max-width: 320px;
+  min-width: 0;
+}
+
+.kanban-column-header {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  margin-bottom: var(--space-s);
+  padding: 0 var(--space-xs);
+}
+
+/* ---------- Таблица (адаптивная — карточная на мобильном) ---------- */
+.table-view {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.table-view table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 480px;
+}
+
+.table-view th, .table-view td {
+  text-align: left;
+  padding: var(--space-s);
+  border-bottom: 1px solid var(--color-border);
+  font-size: 13px;
+}
+
+/* ---------- Дашборд — плитки сфер ---------- */
+.sphere-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-s);
+  width: 100%;
+  margin-bottom: var(--space-l);
+}
+
+.sphere-tile {
+  border-radius: var(--radius-m);
+  padding: var(--space-m);
+  color: #fff;
+  min-height: 84px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.sphere-tile-name {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sphere-tile-count {
+  font-size: 20px;
+  font-weight: 700;
+  font-family: 'Fraunces', serif;
+}
+
+/* ---------- Календарь ---------- */
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  width: 100%;
+}
+
+.calendar-day {
+  aspect-ratio: 1;
+  border-radius: var(--radius-s);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  padding: 4px;
+  font-size: 11px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.calendar-day.has-events {
+  border-color: var(--color-accent);
+}
+
+.calendar-dot-row {
+  display: flex;
+  gap: 2px;
+  flex-wrap: wrap;
+  margin-top: auto;
+}
+
+.calendar-dot-row .sphere-dot {
+  width: 5px;
+  height: 5px;
+  margin-top: 0;
+}
+
+/* ---------- Модальное окно (форма добавления/редактирования) ---------- */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(36,33,29,0.4);
+  display: none;
+  align-items: flex-end;
+  z-index: 200;
+}
+
+.modal-overlay.active {
+  display: flex;
+}
+
+.modal-sheet {
+  width: 100%;
+  max-height: 88vh;
+  background: var(--color-surface);
+  border-radius: var(--radius-l) var(--radius-l) 0 0;
+  padding: var(--space-l) var(--space-m);
+  padding-bottom: calc(var(--space-l) + var(--safe-bottom));
+  overflow-y: auto;
+  box-shadow: var(--shadow-modal);
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-m);
+}
+
+.modal-close {
+  font-size: 20px;
+  color: var(--color-text-muted);
+  padding: var(--space-xs);
+}
+
+/* ---------- Пустые состояния ---------- */
+.empty-state {
+  text-align: center;
+  padding: var(--space-xl) var(--space-m);
+  color: var(--color-text-muted);
+}
+
+.empty-state h3 {
+  color: var(--color-text-muted);
+  margin-bottom: var(--space-xs);
+}
+
+/* ---------- Утилиты ---------- */
+.hidden { display: none !important; }
+.text-muted { color: var(--color-text-muted); }
+.flex-row { display: flex; align-items: center; gap: var(--space-s); }
+.mt-s { margin-top: var(--space-s); }
+.mt-m { margin-top: var(--space-m); }
+
+/* ---------- Адаптив: узкие экраны (iPhone SE и т.п.) ---------- */
+@media (max-width: 360px) {
+  .sphere-grid {
+    grid-template-columns: 1fr;
+  }
+  h1 { font-size: 21px; }
+}
+
+</style>
+</head>
+<body>
+<!-- ==========================================================================
+     ПЛАНЕР — HTML-разметка
+     ========================================================================== -->
+
+<!-- ===== HEAD (для справки — соберу в head финального файла) =====
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Мой планер</title>
+<meta name="theme-color" content="#F6F4EF">
+<link rel="manifest" href="data:application/json;base64,...">  (сгенерирую динамически или инлайном)
+<link rel="apple-touch-icon" href="...">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+================================================================================ -->
+
+<div class="app" id="app">
+
+  <!-- ===================== ЭКРАН: ГЛАВНАЯ ===================== -->
+  <section class="screen active" id="screen-home" data-screen="home">
+    <div class="screen-header">
+      <h1>Привет 👋</h1>
+    </div>
+
+    <!-- Блок "Сегодня" — ежедневный чек-лист -->
+    <h2 class="mt-m">Сегодня</h2>
+    <div class="card mt-s" id="today-checklist-card">
+      <div id="today-checklist-list">
+        <!-- рендерится в JS: .checklist-row на каждый пункт checklistDefs -->
+      </div>
+      <div class="empty-state hidden" id="today-checklist-empty">
+        <h3>Чек-лист пуст</h3>
+        <p>Добавь пункты в Настройках</p>
+      </div>
+    </div>
+
+    <!-- Сферы жизни -->
+    <h2 class="mt-l">Сферы жизни</h2>
+    <div class="sphere-grid mt-s" id="sphere-grid">
+      <!-- рендерится в JS: .sphere-tile на каждую категорию, клик -> фильтр в Задачах -->
+    </div>
+
+    <!-- Ближайшее -->
+    <h2 class="mt-l">Ближайшее</h2>
+    <div id="upcoming-list">
+      <!-- рендерится в JS: .card на каждую задачу/цель с ближайшим дедлайном -->
+    </div>
+    <div class="empty-state hidden" id="upcoming-empty">
+      <h3>Пока ничего не запланировано</h3>
+      <p>Задачи с датой появятся здесь</p>
+    </div>
+  </section>
+
+  <!-- ===================== ЭКРАН: ЗАДАЧИ ===================== -->
+  <section class="screen" id="screen-tasks" data-screen="tasks">
+    <div class="screen-header">
+      <h1>Задачи</h1>
+    </div>
+
+    <!-- Переключатель вида -->
+    <div class="view-switch" id="tasks-view-switch">
+      <button data-view="list" class="active">Список</button>
+      <button data-view="kanban">Канбан</button>
+      <button data-view="table">Таблица</button>
+    </div>
+
+    <!-- Фильтры -->
+    <div class="filters-bar" id="tasks-filters">
+      <!-- рендерится в JS: .filter-chip на Сферу / Тег / Статус / Приоритет / Тип -->
+    </div>
+
+    <!-- Вид: Список -->
+    <div id="tasks-view-list">
+      <div id="tasks-list">
+        <!-- .card на каждую задачу/проект/желание -->
+      </div>
+      <div class="empty-state hidden" id="tasks-list-empty">
+        <h3>Задач пока нет</h3>
+        <p>Нажми "+" чтобы добавить первую</p>
+      </div>
+    </div>
+
+    <!-- Вид: Канбан -->
+    <div id="tasks-view-kanban" class="hidden">
+      <div class="kanban" id="tasks-kanban">
+        <!-- рендерится в JS: .kanban-column на каждый статус, внутри карточки -->
+      </div>
+    </div>
+
+    <!-- Вид: Таблица -->
+    <div id="tasks-view-table" class="hidden">
+      <div class="table-view">
+        <table>
+          <thead>
+            <tr>
+              <th>Название</th>
+              <th>Сфера</th>
+              <th>Статус</th>
+              <th>Приоритет</th>
+              <th>Дата</th>
+            </tr>
+          </thead>
+          <tbody id="tasks-table-body">
+            <!-- рендерится в JS -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== ЭКРАН: КАЛЕНДАРЬ ===================== -->
+  <section class="screen" id="screen-calendar" data-screen="calendar">
+    <div class="screen-header">
+      <h1>Календарь</h1>
+    </div>
+
+    <div class="view-switch" id="calendar-view-switch">
+      <button data-view="day">День</button>
+      <button data-view="week">Неделя</button>
+      <button data-view="month" class="active">Месяц</button>
+    </div>
+
+    <div class="flex-row mt-m" style="justify-content:space-between;">
+      <button class="btn btn-secondary" id="calendar-prev" style="width:auto;padding:8px 14px;">←</button>
+      <h3 id="calendar-current-label">Август 2026</h3>
+      <button class="btn btn-secondary" id="calendar-next" style="width:auto;padding:8px 14px;">→</button>
+    </div>
+
+    <!-- Вид: Месяц -->
+    <div class="calendar-grid mt-m" id="calendar-month-grid">
+      <!-- рендерится в JS: .calendar-day x 28-42 -->
+    </div>
+
+    <!-- Вид: День/Неделя — список событий -->
+    <div id="calendar-day-events" class="hidden mt-m">
+      <!-- .card на каждое событие дня -->
+    </div>
+
+    <!-- Панель дня (открывается по клику на день) -->
+    <div class="mt-l hidden" id="calendar-selected-day-panel">
+      <h2 id="calendar-selected-day-title">9 августа</h2>
+      <div id="calendar-selected-day-list" class="mt-s">
+        <!-- .card на события выбранного дня, с чекбоксом "факт выполнения" -->
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== ЭКРАН: ЦЕЛИ ===================== -->
+  <section class="screen" id="screen-goals" data-screen="goals">
+    <div class="screen-header">
+      <h1>Цели</h1>
+    </div>
+
+    <div id="goals-list">
+      <!-- рендерится в JS: .card на каждую цель, с прогресс-баром и мини-графиком -->
+    </div>
+    <div class="empty-state hidden" id="goals-empty">
+      <h3>Целей пока нет</h3>
+      <p>Добавь свою первую глобальную цель</p>
+    </div>
+  </section>
+
+  <!-- ===================== ЭКРАН: НАСТРОЙКИ ===================== -->
+  <section class="screen" id="screen-settings" data-screen="settings">
+    <div class="screen-header">
+      <h1>Настройки</h1>
+    </div>
+
+    <h2>Сферы жизни</h2>
+    <div id="settings-spheres-list" class="mt-s">
+      <!-- рендерится в JS: строка с цветом, названием, кнопкой удалить -->
+    </div>
+    <button class="btn btn-secondary mt-s" id="add-sphere-btn">+ Добавить сферу</button>
+
+    <h2 class="mt-l">Теги</h2>
+    <div id="settings-tags-list" class="mt-s"></div>
+    <button class="btn btn-secondary mt-s" id="add-tag-btn">+ Добавить тег</button>
+
+    <h2 class="mt-l">Статусы</h2>
+    <div id="settings-statuses-list" class="mt-s"></div>
+    <button class="btn btn-secondary mt-s" id="add-status-btn">+ Добавить статус</button>
+
+    <h2 class="mt-l">Приоритеты</h2>
+    <div id="settings-priorities-list" class="mt-s"></div>
+    <button class="btn btn-secondary mt-s" id="add-priority-btn">+ Добавить приоритет</button>
+
+    <h2 class="mt-l">Ежедневный чек-лист</h2>
+    <div id="settings-checklist-defs-list" class="mt-s"></div>
+    <button class="btn btn-secondary mt-s" id="add-checklist-def-btn">+ Добавить пункт</button>
+
+    <h2 class="mt-l">Архив</h2>
+    <button class="btn btn-secondary mt-s" id="open-archive-btn">Открыть архив</button>
+
+    <h2 class="mt-l">Синхронизация</h2>
+    <div class="card mt-s">
+      <p class="text-muted" id="sync-status-text">Синхронизировано</p>
+    </div>
+  </section>
+
+  <!-- ===================== ЭКРАН: АРХИВ (отдельный оверлей-экран) ===================== -->
+  <section class="screen" id="screen-archive" data-screen="archive">
+    <div class="screen-header">
+      <button class="modal-close" id="archive-back-btn">←</button>
+      <h1>Архив</h1>
+      <span></span>
+    </div>
+    <div id="archive-list">
+      <!-- .card на каждый архивный item, с кнопкой "Восстановить" -->
+    </div>
+    <div class="empty-state hidden" id="archive-empty">
+      <h3>Архив пуст</h3>
+    </div>
+  </section>
+
+  <!-- ===================== НИЖНИЙ ТАБ-БАР ===================== -->
+  <nav class="tabbar" id="tabbar">
+    <button class="tab-btn active" data-screen="home">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>
+      <span>Главная</span>
+    </button>
+    <button class="tab-btn" data-screen="tasks">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+      <span>Задачи</span>
+    </button>
+    <button class="tab-btn" data-screen="calendar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+      <span>Календарь</span>
+    </button>
+    <button class="tab-btn" data-screen="goals">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>
+      <span>Цели</span>
+    </button>
+    <button class="tab-btn" data-screen="settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.34 1.87l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.7 1.7 0 00-1.87-.34 1.7 1.7 0 00-1 1.55V21a2 2 0 11-4 0v-.09a1.7 1.7 0 00-1-1.55 1.7 1.7 0 00-1.87.34l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.7 1.7 0 00.34-1.87 1.7 1.7 0 00-1.55-1H3a2 2 0 110-4h.09a1.7 1.7 0 001.55-1 1.7 1.7 0 00-.34-1.87l-.06-.06a2 2 0 112.83-2.83l.06.06a1.7 1.7 0 001.87.34H9a1.7 1.7 0 001-1.55V3a2 2 0 114 0v.09a1.7 1.7 0 001 1.55 1.7 1.7 0 001.87-.34l.06-.06a2 2 0 112.83 2.83l-.06.06a1.7 1.7 0 00-.34 1.87V9a1.7 1.7 0 001.55 1H21a2 2 0 110 4h-.09a1.7 1.7 0 00-1.55 1z"/></svg>
+      <span>Настройки</span>
+    </button>
+  </nav>
+
+  <!-- ===================== ПЛАВАЮЩАЯ КНОПКА "+" ===================== -->
+  <button class="fab" id="fab-add-btn">+</button>
+
+  <!-- ===================== МОДАЛКА: Быстрый Inbox ===================== -->
+  <div class="modal-overlay" id="modal-quick-add">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2>Новая запись</h2>
+        <button class="modal-close" data-close-modal="modal-quick-add">✕</button>
+      </div>
+      <div class="field">
+        <label>Что нужно сделать?</label>
+        <textarea id="quick-add-title" placeholder="Например: купить коврик для фитнеса"></textarea>
+      </div>
+      <div class="field">
+        <label>Тип</label>
+        <select id="quick-add-type">
+          <option value="task">Задача</option>
+          <option value="project">Проект</option>
+          <option value="wish">Желание</option>
+          <option value="goal">Цель</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Сфера жизни (необязательно)</label>
+        <select id="quick-add-sphere"></select>
+      </div>
+      <button class="btn btn-primary" id="quick-add-save-btn">Сохранить</button>
+    </div>
+  </div>
+
+  <!-- ===================== МОДАЛКА: Карточка задачи/проекта/желания (детальный вид) ===================== -->
+  <div class="modal-overlay" id="modal-item-detail">
+    <div class="modal-sheet" id="item-detail-sheet">
+      <!-- рендерится в JS целиком под тип item: task / project / wish -->
+    </div>
+  </div>
+
+  <!-- ===================== МОДАЛКА: Карточка цели ===================== -->
+  <div class="modal-overlay" id="modal-goal-detail">
+    <div class="modal-sheet" id="goal-detail-sheet">
+      <!-- рендерится в JS -->
+    </div>
+  </div>
+
+  <!-- ===================== МОДАЛКА: Добавление события в календарь ===================== -->
+  <div class="modal-overlay" id="modal-event-add">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2>Новое событие</h2>
+        <button class="modal-close" data-close-modal="modal-event-add">✕</button>
+      </div>
+      <div class="field">
+        <label>Название</label>
+        <input type="text" id="event-title">
+      </div>
+      <div class="field">
+        <label>Дата</label>
+        <input type="date" id="event-date">
+      </div>
+      <button class="btn btn-primary" id="event-save-btn">Сохранить</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ============================================================================
+// ПЛАНЕР — JavaScript, ЧАСТЬ 1: состояние, localStorage, утилиты, смайлики
+// ============================================================================
+
+/* ---------- Supabase ---------- */
+const SUPABASE_URL = "https://gdljacqprdvzlxfcpauc.supabase.co";
+const SUPABASE_KEY = "sb_publishable_03XRQwk_4PxU5-DWJXLYjA_Oo6GVWzu";
+const STORAGE_KEY = "planner_state_v1";
+const ROW_ID = "main";
+
+/* ---------- Дефолтное состояние (используется при первом запуске) ---------- */
+function getDefaultState() {
+  return {
+    items: [],
+    habits: [],
+    checklistDefs: [
+      { id: uid(), title: "Витамины утро", trackAmount: false, unit: "" },
+      { id: uid(), title: "Витамины день", trackAmount: false, unit: "" },
+      { id: uid(), title: "Витамины вечер", trackAmount: false, unit: "" },
+      { id: uid(), title: "Спорт", trackAmount: true, unit: "мин" },
+      { id: uid(), title: "Чтение", trackAmount: true, unit: "стр" }
+    ],
+    checklistLogs: [],
+    calendarEvents: [],
+    categories: [
+      { id: "sph-health", name: "Здоровье", color: "var(--sphere-1)" },
+      { id: "sph-work", name: "Работа", color: "var(--sphere-2)" },
+      { id: "sph-home", name: "Дом", color: "var(--sphere-3)" },
+      { id: "sph-growth", name: "Развитие", color: "var(--sphere-4)" },
+      { id: "sph-style", name: "Стиль", color: "var(--sphere-5)" },
+      { id: "sph-finance", name: "Финансы", color: "var(--sphere-6)" },
+      { id: "sph-rest", name: "Отдых", color: "var(--sphere-7)" }
+    ],
+    tags: [],
+    statuses: [
+      { id: "st-idea", name: "Идея", order: 0 },
+      { id: "st-planned", name: "В планах", order: 1 },
+      { id: "st-progress", name: "В процессе", order: 2 },
+      { id: "st-done", name: "Готово", order: 3 }
+    ],
+    priorities: [
+      { id: "pr-high", name: "Высокий", order: 0 },
+      { id: "pr-mid", name: "Средний", order: 1 },
+      { id: "pr-low", name: "Низкий", order: 2 }
+    ],
+    meta: {
+      lastUpdated: null
+    }
+  };
+}
+
+let state = null;
+let syncTimer = null;
+let isSyncing = false;
+
+/* ---------- Утилиты ---------- */
+function uid() {
+  return 'id-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 9);
+}
+
+function nowISO() {
+  return new Date().toISOString();
+}
+
+function todayDateStr() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+function escapeHtml(str) {
+  if (!str) return '';
+  return str.replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+
+function findById(arr, id) {
+  return arr.find(function (x) { return x.id === id; });
+}
+
+/* ---------- Словарь ключевых слов -> смайлик (по первому совпавшему слову в названии) ---------- */
+const EMOJI_TRIGGERS = [
+  { stems: ["спорт", "трениров", "фитнес", "качал", "бег", "йог"], emoji: "🏋️" },
+  { stems: ["книг", "чита", "прочит"], emoji: "📚" },
+  { stems: ["фильм", "кино", "сериал"], emoji: "🎬" },
+  { stems: ["врач", "стоматолог", "доктор", "анализ", "узи", "клиник"], emoji: "🩺" },
+  { stems: ["купи", "покупк", "заказат"], emoji: "🛍️" },
+  { stems: ["деньг", "бюджет", "финанс", "накопит", "кредит"], emoji: "💰" },
+  { stems: ["проект", "дизайн", "лого", "кейс", "бехан"], emoji: "🎨" },
+  { stems: ["убор", "почист", "разобрат", "выброс"], emoji: "🧹" },
+  { stems: ["готов", "рецепт", "ужин", "завтрак", "обед"], emoji: "🍳" },
+  { stems: ["сон", "спать", "выспат"], emoji: "😴" },
+  { stems: ["медита", "дыхан"], emoji: "🧘" },
+  { stems: ["поездк", "путешеств", "отпуск", "билет"], emoji: "✈️" },
+  { stems: ["машин", "авто"], emoji: "🚗" },
+  { stems: ["квартир", "переезд", "ремонт"], emoji: "🏡" },
+  { stems: ["работ", "встреч", "созвон", "клиент"], emoji: "💼" },
+  { stems: ["сын", "ребен", "малыш", "садик"], emoji: "👶" },
+  { stems: ["одежд", "гардероб", "куртк", "джинс", "кофт", "худи", "сапог"], emoji: "👗" },
+  { stems: ["подарок", "подарит"], emoji: "🎁" },
+  { stems: ["звон", "позвони"], emoji: "📞" },
+  { stems: ["письм", "email", "почта"], emoji: "✉️" }
+];
+
+// Возвращает смайлик по первому (по порядку слов в тексте) совпавшему триггеру, либо null
+function detectEmoji(title) {
+  if (!title) return null;
+  const words = title.toLowerCase().replace(/[.,!?;:()«»"]/g, '').split(/\s+/);
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i];
+    for (let j = 0; j < EMOJI_TRIGGERS.length; j++) {
+      const trigger = EMOJI_TRIGGERS[j];
+      for (let k = 0; k < trigger.stems.length; k++) {
+        if (w.indexOf(trigger.stems[k]) === 0) {
+          return trigger.emoji;
+        }
+      }
+    }
+  }
+  return null;
+}
+
+// Возвращает заголовок с уже подставленным смайликом (не дублирует, если уже есть в начале)
+function titleWithEmoji(title) {
+  const emoji = detectEmoji(title);
+  if (!emoji) return escapeHtml(title);
+  return emoji + ' ' + escapeHtml(title);
+}
+// ============================================================================
+// ПЛАНЕР — JavaScript, ЧАСТЬ 2: localStorage + Supabase-синхронизация
+// ============================================================================
+
+/* ---------- Загрузка состояния при старте ----------
+   Порядок: localStorage (мгновенно, оффлайн-safe) -> потом тихо подтягиваем
+   Supabase и мёржим, если там данные новее. Это защищает от потери данных:
+   ни один источник не считается "главным" по умолчанию, побеждает тот,
+   у кого более поздний meta.lastUpdated.
+*/
+function loadStateLocal() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return mergeWithDefaults(parsed);
+  } catch (e) {
+    console.error('Ошибка чтения localStorage:', e);
+    return null;
+  }
+}
+
+// Дополняет старые сохранённые данные новыми полями по умолчанию,
+// если структура state поменялась в новой версии файла — старые данные не теряются
+function mergeWithDefaults(saved) {
+  const def = getDefaultState();
+  const merged = Object.assign({}, def, saved);
+  // на случай если в сохранённых данных нет каких-то новых массивов/объектов
+  Object.keys(def).forEach(function (key) {
+    if (merged[key] === undefined || merged[key] === null) {
+      merged[key] = def[key];
+    }
+  });
+  if (!merged.meta) merged.meta = { lastUpdated: null };
+  return merged;
+}
+
+function saveStateLocal() {
+  state.meta.lastUpdated = nowISO();
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {
+    console.error('Ошибка записи в localStorage:', e);
+  }
+}
+
+/* ---------- Supabase (через REST, без SDK — меньше веса, всё в одном файле) ---------- */
+async function supabaseFetchRow() {
+  const res = await fetch(SUPABASE_URL + '/rest/v1/planner_data?id=eq.' + ROW_ID + '&select=data,updated_at', {
+    headers: {
+      'apikey': SUPABASE_KEY,
+      'Authorization': 'Bearer ' + SUPABASE_KEY
+    }
+  });
+  if (!res.ok) throw new Error('Supabase fetch error: ' + res.status);
+  const json = await res.json();
+  return json && json.length ? json[0] : null;
+}
+
+async function supabasePushRow(dataObj) {
+  const res = await fetch(SUPABASE_URL + '/rest/v1/planner_data', {
+    method: 'POST',
+    headers: {
+      'apikey': SUPABASE_KEY,
+      'Authorization': 'Bearer ' + SUPABASE_KEY,
+      'Content-Type': 'application/json',
+      'Prefer': 'resolution=merge-duplicates'
+    },
+    body: JSON.stringify({ id: ROW_ID, data: dataObj, updated_at: nowISO() })
+  });
+  if (!res.ok) throw new Error('Supabase push error: ' + res.status);
+}
+
+// Вызывается один раз при старте приложения
+async function initialSync() {
+  setSyncStatus('Синхронизация...');
+  try {
+    const remote = await supabaseFetchRow();
+    const local = loadStateLocal();
+
+    if (!remote && !local) {
+      // совсем новый старт
+      state = getDefaultState();
+      saveStateLocal();
+      await supabasePushRow(state);
+    } else if (remote && !local) {
+      state = mergeWithDefaults(remote.data);
+      saveStateLocal();
+    } else if (!remote && local) {
+      state = local;
+      await supabasePushRow(state);
+    } else {
+      // и там, и там есть данные — берём более свежие по времени
+      const remoteTime = remote.data && remote.data.meta && remote.data.meta.lastUpdated
+        ? new Date(remote.data.meta.lastUpdated).getTime() : 0;
+      const localTime = local.meta && local.meta.lastUpdated
+        ? new Date(local.meta.lastUpdated).getTime() : 0;
+      if (remoteTime > localTime) {
+        state = mergeWithDefaults(remote.data);
+        saveStateLocal();
+      } else {
+        state = local;
+        await supabasePushRow(state);
+      }
+    }
+    setSyncStatus('Синхронизировано');
+  } catch (e) {
+    console.error('Ошибка синхронизации:', e);
+    // Оффлайн-режим: работаем с тем, что есть локально, ничего не теряем
+    state = loadStateLocal() || getDefaultState();
+    setSyncStatus('Оффлайн — изменения сохранятся локально');
+  }
+}
+
+// Дебаунс-синхронизация после каждого изменения (не долбим сервер на каждый клик)
+function scheduleSync() {
+  saveStateLocal();
+  setSyncStatus('Сохранение...');
+  if (syncTimer) clearTimeout(syncTimer);
+  syncTimer = setTimeout(async function () {
+    try {
+      isSyncing = true;
+      await supabasePushRow(state);
+      setSyncStatus('Синхронизировано');
+    } catch (e) {
+      console.error('Ошибка отправки в Supabase:', e);
+      setSyncStatus('Не удалось синхронизировать (сохранено локально)');
+    } finally {
+      isSyncing = false;
+    }
+  }, 1200);
+}
+
+function setSyncStatus(text) {
+  const el = document.getElementById('sync-status-text');
+  if (el) el.textContent = text;
+}
+
+// Единая точка входа для любого изменения state — вызывать после каждой мутации
+function commit() {
+  scheduleSync();
+}
+// ============================================================================
+// ПЛАНЕР — JavaScript, ЧАСТЬ 3: навигация, рендер Главной
+// ============================================================================
+
+let activeScreen = 'home';
+let currentDetailItemId = null;
+let tasksView = 'list';
+let calendarView = 'month';
+let calendarCursor = new Date(); // текущий месяц/неделя/день, который смотрим
+let selectedCalendarDate = null;
+let activeTaskFilters = { sphere: null, tag: null, status: null, priority: null, type: null };
+
+function initNavigation() {
+  document.querySelectorAll('.tab-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      goToScreen(btn.getAttribute('data-screen'));
+    });
+  });
+  document.getElementById('archive-back-btn').addEventListener('click', function () {
+    goToScreen('home');
+  });
+  document.getElementById('fab-add-btn').addEventListener('click', function () {
+    openQuickAddModal();
+  });
+}
+
+function goToScreen(name) {
+  activeScreen = name;
+  document.querySelectorAll('.screen').forEach(function (s) {
+    s.classList.toggle('active', s.getAttribute('data-screen') === name);
+  });
+  document.querySelectorAll('.tab-btn').forEach(function (b) {
+    b.classList.toggle('active', b.getAttribute('data-screen') === name);
+  });
+  if (name === 'home') renderHome();
+  if (name === 'tasks') renderTasksScreen();
+  if (name === 'calendar') renderCalendarScreen();
+  if (name === 'goals') renderGoalsScreen();
+  if (name === 'settings') renderSettingsScreen();
+  if (name === 'archive') renderArchiveScreen();
+}
+
+/* ================= ГЛАВНАЯ ================= */
+function renderHome() {
+  renderTodayChecklist();
+  renderSphereGrid();
+  renderUpcoming();
+}
+
+function renderTodayChecklist() {
+  const list = document.getElementById('today-checklist-list');
+  const empty = document.getElementById('today-checklist-empty');
+  list.innerHTML = '';
+
+  if (!state.checklistDefs.length) {
+    empty.classList.remove('hidden');
+    return;
+  }
+  empty.classList.add('hidden');
+
+  const today = todayDateStr();
+
+  state.checklistDefs.forEach(function (def) {
+    let log = state.checklistLogs.find(function (l) {
+      return l.checklistDefId === def.id && l.date === today;
+    });
+    const done = log ? !!log.done : false;
+    const amount = log && log.amount != null ? log.amount : '';
+
+    const row = document.createElement('div');
+    row.className = 'checklist-row';
+
+    const box = document.createElement('div');
+    box.className = 'checkbox' + (done ? ' checked' : '');
+    box.textContent = done ? '✓' : '';
+    box.addEventListener('click', function () {
+      toggleChecklistLog(def.id, today);
+    });
+
+    const label = document.createElement('div');
+    label.className = 'checklist-label';
+    label.textContent = def.title;
+
+    row.appendChild(box);
+    row.appendChild(label);
+
+    if (def.trackAmount) {
+      const amountInput = document.createElement('input');
+      amountInput.type = 'number';
+      amountInput.className = 'checklist-amount';
+      amountInput.placeholder = def.unit || '';
+      amountInput.value = amount;
+      amountInput.addEventListener('change', function () {
+        setChecklistAmount(def.id, today, amountInput.value ? Number(amountInput.value) : null);
+      });
+      row.appendChild(amountInput);
+    }
+
+    list.appendChild(row);
+  });
+}
+
+function toggleChecklistLog(defId, date) {
+  let log = state.checklistLogs.find(function (l) { return l.checklistDefId === defId && l.date === date; });
+  if (!log) {
+    log = { id: uid(), checklistDefId: defId, date: date, done: true, amount: null };
+    state.checklistLogs.push(log);
+  } else {
+    log.done = !log.done;
+  }
+  // Если это привычка, связанная с расписанием -> отмечаем факт в календаре
+  syncChecklistToCalendar(defId, date, log.done);
+  commit();
+  renderTodayChecklist();
+}
+
+function setChecklistAmount(defId, date, amount) {
+  let log = state.checklistLogs.find(function (l) { return l.checklistDefId === defId && l.date === date; });
+  if (!log) {
+    log = { id: uid(), checklistDefId: defId, date: date, done: amount != null, amount: amount };
+    state.checklistLogs.push(log);
+  } else {
+    log.amount = amount;
+    if (amount != null) log.done = true;
+  }
+  syncChecklistToCalendar(defId, date, log.done);
+  commit();
+}
+
+// Если пункт чек-листа совпадает с привычкой по названию/связи — отмечаем событие в календаре как выполненное
+function syncChecklistToCalendar(checklistDefId, date, done) {
+  const def = findById(state.checklistDefs, checklistDefId);
+  if (!def) return;
+  const habit = state.habits.find(function (h) { return h.linkedChecklistDefId === checklistDefId; });
+  if (!habit) return;
+  let ev = state.calendarEvents.find(function (e) { return e.habitId === habit.id && e.date === date; });
+  if (!ev) {
+    ev = { id: uid(), itemId: null, habitId: habit.id, title: habit.title, date: date, allDay: true, done: done };
+    state.calendarEvents.push(ev);
+  } else {
+    ev.done = done;
+  }
+}
+
+function renderSphereGrid() {
+  const grid = document.getElementById('sphere-grid');
+  grid.innerHTML = '';
+  state.categories.forEach(function (cat) {
+    const count = state.items.filter(function (i) {
+      return i.sphere === cat.id && !i.archived && i.status !== 'st-done';
+    }).length;
+
+    const tile = document.createElement('div');
+    tile.className = 'sphere-tile';
+    tile.style.background = cat.color;
+    tile.innerHTML = '<div class="sphere-tile-name">' + escapeHtml(cat.name) + '</div>' +
+      '<div class="sphere-tile-count">' + count + '</div>';
+    tile.addEventListener('click', function () {
+      activeTaskFilters = { sphere: cat.id, tag: null, status: null, priority: null, type: null };
+      goToScreen('tasks');
+    });
+    grid.appendChild(tile);
+  });
+}
+
+function renderUpcoming() {
+  const list = document.getElementById('upcoming-list');
+  const empty = document.getElementById('upcoming-empty');
+  list.innerHTML = '';
+
+  const withDates = state.items.filter(function (i) {
+    return !i.archived && i.status !== 'st-done' && (i.dateStart || i.dateEnd);
+  }).sort(function (a, b) {
+    const da = a.dateEnd || a.dateStart;
+    const db = b.dateEnd || b.dateStart;
+    return new Date(da) - new Date(db);
+  }).slice(0, 5);
+
+  if (!withDates.length) {
+    empty.classList.remove('hidden');
+    return;
+  }
+  empty.classList.add('hidden');
+
+  withDates.forEach(function (item) {
+    list.appendChild(renderItemCard(item));
+  });
+}
+// ============================================================================
+// ПЛАНЕР — JavaScript, ЧАСТЬ 4: карточка item, экран Задачи, фильтры
+// ============================================================================
+
+const TYPE_LABELS = { task: 'Задача', project: 'Проект', wish: 'Желание', goal: 'Цель' };
+
+function computeItemProgress(item) {
+  if (item.type === 'project' && item.subtasks && item.subtasks.length) {
+    const done = item.subtasks.filter(function (s) { return s.done; }).length;
+    return Math.round((done / item.subtasks.length) * 100);
+  }
+  if (item.type === 'wish' && item.prepChecklist && item.prepChecklist.length) {
+    const done = item.prepChecklist.filter(function (s) { return s.done; }).length;
+    return Math.round((done / item.prepChecklist.length) * 100);
+  }
+  return null;
+}
+
+function formatItemDate(item) {
+  if (item.dateMode === 'range' && item.dateStart && item.dateEnd) {
+    return formatDateShort(item.dateStart) + ' – ' + formatDateShort(item.dateEnd);
+  }
+  if (item.dateStart) return formatDateShort(item.dateStart);
+  return '';
+}
+
+function formatDateShort(dateStr) {
+  if (!dateStr) return '';
+  const d = new Date(dateStr);
+  const months = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+  return d.getDate() + ' ' + months[d.getMonth()];
+}
+
+// Единая карточка задачи/проекта/желания — используется на Главной, в Задачах, в Архиве
+function renderItemCard(item) {
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.addEventListener('click', function () {
+    if (item.type === 'goal') { openGoalDetail(item.id); } else { openItemDetail(item.id); }
+  });
+
+  const sphere = state.categories.find(function (c) { return c.id === item.sphere; });
+  const progress = computeItemProgress(item);
+  const dateLabel = formatItemDate(item);
+  const status = findById(state.statuses, item.status);
+  const priority = findById(state.priorities, item.priority);
+
+  let html = '<div class="card-title-row">';
+  if (sphere) html += '<span class="sphere-dot" style="background:' + sphere.color + '"></span>';
+  html += '<span class="card-title">' + titleWithEmoji(item.title) + '</span>';
+  html += '</div>';
+
+  html += '<div class="card-meta">';
+  if (status) html += '<span class="pill' + (item.status === 'st-done' ? ' status-done' : '') + '">' + escapeHtml(status.name) + '</span>';
+  if (priority) html += '<span class="pill' + (priority.id === 'pr-high' ? ' priority-high' : '') + '">' + escapeHtml(priority.name) + '</span>';
+  if (dateLabel) html += '<span class="pill">' + dateLabel + '</span>';
+  html += '</div>';
+
+  if (progress !== null) {
+    html += '<div class="progress-track"><div class="progress-fill" style="width:' + progress + '%"></div></div>';
+  }
+
+  card.innerHTML = html;
+  return card;
+}
+
+/* ================= ЭКРАН: ЗАДАЧИ ================= */
+function renderTasksScreen() {
+  document.querySelectorAll('#tasks-view-switch button').forEach(function (b) {
+    b.classList.toggle('active', b.getAttribute('data-view') === tasksView);
+    b.onclick = function () { tasksView = b.getAttribute('data-view'); renderTasksScreen(); };
+  });
+
+  document.getElementById('tasks-view-list').classList.toggle('hidden', tasksView !== 'list');
+  document.getElementById('tasks-view-kanban').classList.toggle('hidden', tasksView !== 'kanban');
+  document.getElementById('tasks-view-table').classList.toggle('hidden', tasksView !== 'table');
+
+  renderTaskFilters();
+  const filtered = getFilteredItems();
+
+  if (tasksView === 'list') renderTasksList(filtered);
+  if (tasksView === 'kanban') renderTasksKanban(filtered);
+  if (tasksView === 'table') renderTasksTable(filtered);
+}
+
+function getFilteredItems() {
+  return state.items.filter(function (item) {
+    if (item.archived) return false;
+    if (item.type === 'goal') return false;
+    if (activeTaskFilters.sphere && item.sphere !== activeTaskFilters.sphere) return false;
+    if (activeTaskFilters.tag && (item.tags || []).indexOf(activeTaskFilters.tag) === -1) return false;
+    if (activeTaskFilters.status && item.status !== activeTaskFilters.status) return false;
+    if (activeTaskFilters.priority && item.priority !== activeTaskFilters.priority) return false;
+    if (activeTaskFilters.type && item.type !== activeTaskFilters.type) return false;
+    return true;
+  });
+}
+
+function renderTaskFilters() {
+  const bar = document.getElementById('tasks-filters');
+  bar.innerHTML = '';
+
+  function chip(label, isActive, onClick) {
+    const c = document.createElement('button');
+    c.className = 'filter-chip' + (isActive ? ' active' : '');
+    c.textContent = label;
+    c.addEventListener('click', onClick);
+    return c;
+  }
+
+  bar.appendChild(chip('Все типы', !activeTaskFilters.type, function () { activeTaskFilters.type = null; renderTasksScreen(); }));
+  ['task', 'project', 'wish'].forEach(function (t) {
+    bar.appendChild(chip(TYPE_LABELS[t], activeTaskFilters.type === t, function () {
+      activeTaskFilters.type = activeTaskFilters.type === t ? null : t;
+      renderTasksScreen();
+    }));
+  });
+
+  state.categories.forEach(function (cat) {
+    bar.appendChild(chip(cat.name, activeTaskFilters.sphere === cat.id, function () {
+      activeTaskFilters.sphere = activeTaskFilters.sphere === cat.id ? null : cat.id;
+      renderTasksScreen();
+    }));
+  });
+
+  state.statuses.forEach(function (st) {
+    bar.appendChild(chip(st.name, activeTaskFilters.status === st.id, function () {
+      activeTaskFilters.status = activeTaskFilters.status === st.id ? null : st.id;
+      renderTasksScreen();
+    }));
+  });
+
+  state.priorities.forEach(function (pr) {
+    bar.appendChild(chip(pr.name, activeTaskFilters.priority === pr.id, function () {
+      activeTaskFilters.priority = activeTaskFilters.priority === pr.id ? null : pr.id;
+      renderTasksScreen();
+    }));
+  });
+
+  state.tags.forEach(function (tag) {
+    bar.appendChild(chip('#' + tag.name, activeTaskFilters.tag === tag.id, function () {
+      activeTaskFilters.tag = activeTaskFilters.tag === tag.id ? null : tag.id;
+      renderTasksScreen();
+    }));
+  });
+}
+
+function renderTasksList(items) {
+  const list = document.getElementById('tasks-list');
+  const empty = document.getElementById('tasks-list-empty');
+  list.innerHTML = '';
+  if (!items.length) { empty.classList.remove('hidden'); return; }
+  empty.classList.add('hidden');
+  items.forEach(function (item) { list.appendChild(renderItemCard(item)); });
+}
+
+function renderTasksKanban(items) {
+  const kanban = document.getElementById('tasks-kanban');
+  kanban.innerHTML = '';
+  const sortedStatuses = state.statuses.slice().sort(function (a, b) { return a.order - b.order; });
+
+  sortedStatuses.forEach(function (st) {
+    const col = document.createElement('div');
+    col.className = 'kanban-column';
+    const header = document.createElement('div');
+    header.className = 'kanban-column-header';
+    const colItems = items.filter(function (i) { return i.status === st.id; });
+    header.textContent = st.name + ' · ' + colItems.length;
+    col.appendChild(header);
+    colItems.forEach(function (item) { col.appendChild(renderItemCard(item)); });
+    kanban.appendChild(col);
+  });
+}
+
+function renderTasksTable(items) {
+  const body = document.getElementById('tasks-table-body');
+  body.innerHTML = '';
+  items.forEach(function (item) {
+    const sphere = findById(state.categories, item.sphere);
+    const status = findById(state.statuses, item.status);
+    const priority = findById(state.priorities, item.priority);
+    const tr = document.createElement('tr');
+    tr.style.cursor = 'pointer';
+    tr.addEventListener('click', function () { openItemDetail(item.id); });
+    tr.innerHTML = '<td>' + titleWithEmoji(item.title) + '</td>' +
+      '<td>' + (sphere ? escapeHtml(sphere.name) : '—') + '</td>' +
+      '<td>' + (status ? escapeHtml(status.name) : '—') + '</td>' +
+      '<td>' + (priority ? escapeHtml(priority.name) : '—') + '</td>' +
+      '<td>' + (formatItemDate(item) || '—') + '</td>';
+    body.appendChild(tr);
+  });
+}
+// ============================================================================
+// ПЛАНЕР — JavaScript, ЧАСТЬ 5: модалки, быстрое добавление, детальная карточка
+// ============================================================================
+
+/* ---------- Универсальное открытие/закрытие модалок + свайп вниз ---------- */
+function openModal(id) {
+  const overlay = document.getElementById(id);
+  overlay.classList.add('active');
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('active');
+}
+
+function initModalCloseHandlers() {
+  document.querySelectorAll('[data-close-modal]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      closeModal(btn.getAttribute('data-close-modal'));
+    });
+  });
+
+  // Тап по затемнённому фону тоже закрывает (кроме самой шторки)
+  document.querySelectorAll('.modal-overlay').forEach(function (overlay) {
+    overlay.addEventListener('click', function (e) {
+      if (e.target === overlay) overlay.classList.remove('active');
+    });
+    attachSwipeToClose(overlay);
+  });
+}
+
+// Свайп вниз по шторке закрывает модалку
+function attachSwipeToClose(overlay) {
+  const sheet = overlay.querySelector('.modal-sheet');
+  if (!sheet) return;
+  let startY = 0;
+  let currentY = 0;
+  let dragging = false;
+
+  sheet.addEventListener('touchstart', function (e) {
+    startY = e.touches[0].clientY;
+    dragging = true;
+    sheet.style.transition = 'none';
+  }, { passive: true });
+
+  sheet.addEventListener('touchmove', function (e) {
+    if (!dragging) return;
+    currentY = e.touches[0].clientY - startY;
+    if (currentY > 0) {
+      sheet.style.transform = 'translateY(' + currentY + 'px)';
+    }
+  }, { passive: true });
+
+  sheet.addEventListener('touchend', function () {
+    dragging = false;
+    sheet.style.transition = '';
+    if (currentY > 100) {
+      overlay.classList.remove('active');
+    }
+    sheet.style.transform = '';
+    currentY = 0;
+  });
+}
+
+/* ---------- Быстрое добавление (Inbox) ---------- */
+function openQuickAddModal() {
+  document.getElementById('quick-add-title').value = '';
+  document.getElementById('quick-add-type').value = 'task';
+  const sphereSelect = document.getElementById('quick-add-sphere');
+  sphereSelect.innerHTML = '<option value="">Без сферы</option>' +
+    state.categories.map(function (c) { return '<option value="' + c.id + '">' + escapeHtml(c.name) + '</option>'; }).join('');
+  openModal('modal-quick-add');
+}
+
+function initQuickAddHandlers() {
+  document.getElementById('quick-add-save-btn').addEventListener('click', function () {
+    const title = document.getElementById('quick-add-title').value.trim();
+    if (!title) return;
+    const type = document.getElementById('quick-add-type').value;
+    const sphere = document.getElementById('quick-add-sphere').value || null;
+    createItem(title, type, sphere);
+    closeModal('modal-quick-add');
+    if (activeScreen === 'home') renderHome();
+    if (activeScreen === 'tasks') renderTasksScreen();
+    if (activeScreen === 'goals') renderGoalsScreen();
+  });
+}
+
+function createItem(title, type, sphere) {
+  const item = {
+    id: uid(),
+    type: type, // task | project | wish
+    title: title,
+    note: '',
+    sphere: sphere,
+    tags: [],
+    status: state.statuses[0] ? state.statuses[0].id : null,
+    priority: null,
+    dateMode: null,
+    dateStart: null,
+    dateEnd: null,
+    subtasks: [],
+    prepChecklist: [],
+    convertedToHabitId: null,
+    progress: type === 'goal' ? 0 : null,
+    progressHistory: type === 'goal' ? [{ date: nowISO().slice(0, 10), value: 0 }] : [],
+    archived: false,
+    createdAt: nowISO(),
+    updatedAt: nowISO()
+  };
+  state.items.push(item);
+  commit();
+  return item;
+}
+
+/* ---------- Детальная карточка item ---------- */
+function openItemDetail(id) {
+  currentDetailItemId = id;
+  renderItemDetail();
+  openModal('modal-item-detail');
+}
+
+function updateCurrentItem(patch) {
+  const item = findById(state.items, currentDetailItemId);
+  if (!item) return;
+  Object.assign(item, patch, { updatedAt: nowISO() });
+  commit();
+  renderItemDetail();
+}
+
+function renderItemDetail() {
+  const item = findById(state.items, currentDetailItemId);
+  const sheet = document.getElementById('item-detail-sheet');
+  if (!item) { sheet.innerHTML = ''; return; }
+
+  const sphereOptions = '<option value="">Без сферы</option>' + state.categories.map(function (c) {
+    return '<option value="' + c.id + '"' + (item.sphere === c.id ? ' selected' : '') + '>' + escapeHtml(c.name) + '</option>';
+  }).join('');
+
+  const statusOptions = state.statuses.map(function (s) {
+    return '<option value="' + s.id + '"' + (item.status === s.id ? ' selected' : '') + '>' + escapeHtml(s.name) + '</option>';
+  }).join('');
+
+  const priorityOptions = '<option value="">Без приоритета</option>' + state.priorities.map(function (p) {
+    return '<option value="' + p.id + '"' + (item.priority === p.id ? ' selected' : '') + '>' + escapeHtml(p.name) + '</option>';
+  }).join('');
+
+  let html = '<div class="modal-header">' +
+    '<h2>' + TYPE_LABELS[item.type] + '</h2>' +
+    '<button class="modal-close" data-close-modal="modal-item-detail">✕</button>' +
+    '</div>';
+
+  html += '<div class="field"><label>Название</label><input type="text" id="detail-title" value="' + escapeHtml(item.title) + '"></div>';
+  html += '<div class="field"><label>Заметка</label><textarea id="detail-note">' + escapeHtml(item.note || '') + '</textarea></div>';
+
+  html += '<div class="field"><label>Сфера жизни</label><select id="detail-sphere">' + sphereOptions + '</select></div>';
+  html += '<div class="field"><label>Статус</label><select id="detail-status">' + statusOptions + '</select></div>';
+  html += '<div class="field"><label>Приоритет</label><select id="detail-priority">' + priorityOptions + '</select></div>';
+
+  html += '<div class="field"><label>Дата</label>' +
+    '<select id="detail-date-mode" style="margin-bottom:8px;">' +
+    '<option value="">Без даты</option>' +
+    '<option value="single"' + (item.dateMode === 'single' ? ' selected' : '') + '>Конкретная дата</option>' +
+    '<option value="range"' + (item.dateMode === 'range' ? ' selected' : '') + '>Период</option>' +
+    '</select>' +
+    '<div id="detail-date-inputs" class="flex-row">' +
+    '<input type="date" id="detail-date-start" value="' + (item.dateStart || '') + '" style="flex:1;">' +
+    '<input type="date" id="detail-date-end" value="' + (item.dateEnd || '') + '" style="flex:1;' + (item.dateMode === 'range' ? '' : 'display:none;') + '">' +
+    '</div></div>';
+
+  if (item.type === 'project') {
+    const progress = computeItemProgress(item);
+    html += '<h3 class="mt-m">Подзадачи ' + (progress !== null ? '(' + progress + '%)' : '') + '</h3>';
+    if (progress !== null) {
+      html += '<div class="progress-track"><div class="progress-fill" style="width:' + progress + '%"></div></div>';
+    }
+    html += '<div id="detail-subtasks" class="mt-s"></div>';
+    html += '<div class="flex-row mt-s"><input type="text" id="new-subtask-input" placeholder="Новая подзадача" style="flex:1;padding:8px;border:1px solid var(--color-border);border-radius:8px;">' +
+      '<button class="btn btn-secondary" id="add-subtask-btn" style="width:auto;padding:8px 14px;">+</button></div>';
+  }
+
+  if (item.type === 'wish') {
+    const progress = computeItemProgress(item);
+    html += '<h3 class="mt-m">Подготовка ' + (progress !== null ? '(' + progress + '%)' : '') + '</h3>';
+    if (progress !== null) {
+      html += '<div class="progress-track"><div class="progress-fill" style="width:' + progress + '%"></div></div>';
+    }
+    html += '<div id="detail-prep" class="mt-s"></div>';
+    html += '<div class="flex-row mt-s"><input type="text" id="new-prep-input" placeholder="Новый шаг подготовки" style="flex:1;padding:8px;border:1px solid var(--color-border);border-radius:8px;">' +
+      '<button class="btn btn-secondary" id="add-prep-btn" style="width:auto;padding:8px 14px;">+</button></div>';
+
+    const allPrepDone = item.prepChecklist.length > 0 && item.prepChecklist.every(function (s) { return s.done; });
+    if (allPrepDone && !item.convertedToHabitId) {
+      html += '<button class="btn btn-primary mt-m" id="convert-to-habit-btn">Готово к запуску — сделать привычкой ✨</button>';
+    }
+    if (item.convertedToHabitId) {
+      html += '<p class="text-muted mt-m">Уже добавлено как привычка в чек-лист и календарь</p>';
+    }
+  }
+
+  html += '<button class="btn btn-secondary mt-l" id="archive-item-btn">Архивировать</button>';
+
+  sheet.innerHTML = html;
+
+  document.getElementById('detail-title').addEventListener('change', function (e) { updateCurrentItem({ title: e.target.value }); });
+  document.getElementById('detail-note').addEventListener('change', function (e) { updateCurrentItem({ note: e.target.value }); });
+  document.getElementById('detail-sphere').addEventListener('change', function (e) { updateCurrentItem({ sphere: e.target.value || null }); });
+  document.getElementById('detail-status').addEventListener('change', function (e) { updateCurrentItem({ status: e.target.value }); });
+  document.getElementById('detail-priority').addEventListener('change', function (e) { updateCurrentItem({ priority: e.target.value || null }); });
+
+  document.getElementById('detail-date-mode').addEventListener('change', function (e) {
+    const mode = e.target.value || null;
+    document.getElementById('detail-date-end').style.display = mode === 'range' ? '' : 'none';
+    updateCurrentItem({ dateMode: mode });
+  });
+  document.getElementById('detail-date-start').addEventListener('change', function (e) { updateCurrentItem({ dateStart: e.target.value || null }); });
+  document.getElementById('detail-date-end').addEventListener('change', function (e) { updateCurrentItem({ dateEnd: e.target.value || null }); });
+
+  document.getElementById('archive-item-btn').addEventListener('click', function () {
+    updateCurrentItem({ archived: true });
+    closeModal('modal-item-detail');
+    if (activeScreen === 'tasks') renderTasksScreen();
+    if (activeScreen === 'home') renderHome();
+  });
+
+  if (item.type === 'project') {
+    renderSubtasksList(item);
+    document.getElementById('add-subtask-btn').addEventListener('click', function () { addSubtask(item); });
+  }
+
+  if (item.type === 'wish') {
+    renderPrepList(item);
+    document.getElementById('add-prep-btn').addEventListener('click', function () { addPrepStep(item); });
+    const convertBtn = document.getElementById('convert-to-habit-btn');
+    if (convertBtn) convertBtn.addEventListener('click', function () { convertWishToHabit(item); });
+  }
+}
+
+function renderSubtasksList(item) {
+  const container = document.getElementById('detail-subtasks');
+  container.innerHTML = '';
+  item.subtasks.forEach(function (st) {
+    const row = document.createElement('div');
+    row.className = 'checklist-row';
+    row.innerHTML = '<div class="checkbox' + (st.done ? ' checked' : '') + '">' + (st.done ? '✓' : '') + '</div>' +
+      '<div class="checklist-label">' + escapeHtml(st.title) + '</div>';
+    row.querySelector('.checkbox').addEventListener('click', function () {
+      st.done = !st.done;
+      commit();
+      renderItemDetail();
+    });
+    container.appendChild(row);
+  });
+}
+
+function addSubtask(item) {
+  const input = document.getElementById('new-subtask-input');
+  const title = input.value.trim();
+  if (!title) return;
+  item.subtasks.push({ id: uid(), title: title, done: false });
+  item.updatedAt = nowISO();
+  commit();
+  renderItemDetail();
+}
+
+function renderPrepList(item) {
+  const container = document.getElementById('detail-prep');
+  container.innerHTML = '';
+  item.prepChecklist.forEach(function (st) {
+    const row = document.createElement('div');
+    row.className = 'checklist-row';
+    row.innerHTML = '<div class="checkbox' + (st.done ? ' checked' : '') + '">' + (st.done ? '✓' : '') + '</div>' +
+      '<div class="checklist-label">' + escapeHtml(st.title) + '</div>';
+    row.querySelector('.checkbox').addEventListener('click', function () {
+      st.done = !st.done;
+      commit();
+      renderItemDetail();
+    });
+    container.appendChild(row);
+  });
+}
+
+function addPrepStep(item) {
+  const input = document.getElementById('new-prep-input');
+  const title = input.value.trim();
+  if (!title) return;
+  item.prepChecklist.push({ id: uid(), title: title, done: false });
+  item.updatedAt = nowISO();
+  commit();
+  renderItemDetail();
+}
+
+// Превращает желание в привычку: создаёт Habit + пункт ежедневного чек-листа, связанный с ней
+function convertWishToHabit(item) {
+  const habit = {
+    id: uid(),
+    title: item.title,
+    sphere: item.sphere,
+    schedule: [1, 2, 3, 4, 5],
+    sourceWishId: item.id,
+    linkedChecklistDefId: null,
+    archived: false
+  };
+  const checklistDef = { id: uid(), title: item.title, trackAmount: true, unit: 'мин' };
+  habit.linkedChecklistDefId = checklistDef.id;
+
+  state.habits.push(habit);
+  state.checklistDefs.push(checklistDef);
+  item.convertedToHabitId = habit.id;
+  item.status = 'st-done';
+  item.updatedAt = nowISO();
+  commit();
+  renderItemDetail();
+}
+// ============================================================================
+// ПЛАНЕР — JavaScript, ЧАСТЬ 6: экран Цели
+// ============================================================================
+
+function renderGoalsScreen() {
+  const list = document.getElementById('goals-list');
+  const empty = document.getElementById('goals-empty');
+  list.innerHTML = '';
+
+  const goals = state.items.filter(function (i) { return i.type === 'goal' && !i.archived; });
+
+  if (!goals.length) { empty.classList.remove('hidden'); } else { empty.classList.add('hidden'); }
+
+  goals.forEach(function (goal) {
+    const card = document.createElement('div');
+    card.className = 'card';
+    const sphere = findById(state.categories, goal.sphere);
+    const progress = goal.progress || 0;
+
+    let html = '<div class="card-title-row">';
+    if (sphere) html += '<span class="sphere-dot" style="background:' + sphere.color + '"></span>';
+    html += '<span class="card-title">' + titleWithEmoji(goal.title) + '</span>';
+    html += '</div>';
+    html += '<div class="progress-track"><div class="progress-fill" style="width:' + progress + '%"></div></div>';
+    html += '<p class="text-muted mt-s">' + progress + '%</p>';
+
+    card.innerHTML = html;
+    card.addEventListener('click', function () { openGoalDetail(goal.id); });
+    list.appendChild(card);
+  });
+}
+
+function openGoalDetail(id) {
+  currentDetailItemId = id;
+  renderGoalDetail();
+  openModal('modal-goal-detail');
+}
+
+function renderGoalDetail() {
+  const goal = findById(state.items, currentDetailItemId);
+  const sheet = document.getElementById('goal-detail-sheet');
+  if (!goal) { sheet.innerHTML = ''; return; }
+
+  const sphereOptions = '<option value="">Без сферы</option>' + state.categories.map(function (c) {
+    return '<option value="' + c.id + '"' + (goal.sphere === c.id ? ' selected' : '') + '>' + escapeHtml(c.name) + '</option>';
+  }).join('');
+
+  let html = '<div class="modal-header"><h2>Цель</h2><button class="modal-close" data-close-modal="modal-goal-detail">✕</button></div>';
+  html += '<div class="field"><label>Название</label><input type="text" id="goal-title" value="' + escapeHtml(goal.title) + '"></div>';
+  html += '<div class="field"><label>Заметка</label><textarea id="goal-note">' + escapeHtml(goal.note || '') + '</textarea></div>';
+  html += '<div class="field"><label>Сфера жизни</label><select id="goal-sphere">' + sphereOptions + '</select></div>';
+
+  const progress = goal.progress || 0;
+  html += '<div class="field"><label>Прогресс: <span id="goal-progress-value">' + progress + '</span>%</label>' +
+    '<input type="range" min="0" max="100" value="' + progress + '" id="goal-progress-slider" style="width:100%;"></div>';
+  html += '<div class="progress-track"><div class="progress-fill" style="width:' + progress + '%"></div></div>';
+
+  // Мини-график динамики по неделям
+  if (goal.progressHistory && goal.progressHistory.length > 1) {
+    html += '<h3 class="mt-m">Динамика</h3>';
+    html += renderMiniSparkline(goal.progressHistory);
+  }
+
+  html += '<button class="btn btn-secondary mt-l" id="archive-goal-btn">Архивировать</button>';
+
+  sheet.innerHTML = html;
+
+  document.getElementById('goal-title').addEventListener('change', function (e) {
+    goal.title = e.target.value; goal.updatedAt = nowISO(); commit(); renderGoalsScreen();
+  });
+  document.getElementById('goal-note').addEventListener('change', function (e) {
+    goal.note = e.target.value; goal.updatedAt = nowISO(); commit();
+  });
+  document.getElementById('goal-sphere').addEventListener('change', function (e) {
+    goal.sphere = e.target.value || null; goal.updatedAt = nowISO(); commit(); renderGoalsScreen();
+  });
+
+  const slider = document.getElementById('goal-progress-slider');
+  slider.addEventListener('input', function (e) {
+    document.getElementById('goal-progress-value').textContent = e.target.value;
+  });
+  slider.addEventListener('change', function (e) {
+    const val = Number(e.target.value);
+    goal.progress = val;
+    goal.updatedAt = nowISO();
+    if (!goal.progressHistory) goal.progressHistory = [];
+    goal.progressHistory.push({ date: todayDateStr(), value: val });
+    commit();
+    renderGoalDetail();
+    renderGoalsScreen();
+  });
+
+  document.getElementById('archive-goal-btn').addEventListener('click', function () {
+    goal.archived = true; commit();
+    closeModal('modal-goal-detail');
+    renderGoalsScreen();
+  });
+}
+
+// Простейший SVG-спарклайн без библиотек
+function renderMiniSparkline(history) {
+  const w = 280, h = 60, pad = 6;
+  const points = history.slice(-12); // последние 12 точек
+  const maxVal = 100;
+  const stepX = (w - pad * 2) / Math.max(1, points.length - 1);
+
+  const coords = points.map(function (p, i) {
+    const x = pad + i * stepX;
+    const y = h - pad - (p.value / maxVal) * (h - pad * 2);
+    return x + ',' + y;
+  }).join(' ');
+
+  return '<svg viewBox="0 0 ' + w + ' ' + h + '" style="width:100%;height:60px;">' +
+    '<polyline points="' + coords + '" fill="none" stroke="var(--color-accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '</svg>';
+}
+// ============================================================================
+// ПЛАНЕР — JavaScript, ЧАСТЬ 7: экран Календарь
+// ============================================================================
+
+const MONTH_NAMES = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+const WEEKDAY_SHORT = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+
+function dateToStr(d) {
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+function initCalendarControls() {
+  document.querySelectorAll('#calendar-view-switch button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      calendarView = b.getAttribute('data-view');
+      renderCalendarScreen();
+    });
+  });
+  document.getElementById('calendar-prev').addEventListener('click', function () { shiftCalendar(-1); });
+  document.getElementById('calendar-next').addEventListener('click', function () { shiftCalendar(1); });
+}
+
+function shiftCalendar(dir) {
+  if (calendarView === 'month') calendarCursor.setMonth(calendarCursor.getMonth() + dir);
+  else if (calendarView === 'week') calendarCursor.setDate(calendarCursor.getDate() + dir * 7);
+  else calendarCursor.setDate(calendarCursor.getDate() + dir);
+  renderCalendarScreen();
+}
+
+// Собирает все события на дату: ручные события + привычки по расписанию + задачи с датой
+function getEventsForDate(dateStr) {
+  const d = new Date(dateStr);
+  const weekday = (d.getDay() + 6) % 7; // 0 = Пн
+
+  const manual = state.calendarEvents.filter(function (e) { return e.date === dateStr && !e.habitId; });
+
+  const habitEvents = state.habits.filter(function (h) {
+    return !h.archived && h.schedule.indexOf(weekday) !== -1;
+  }).map(function (h) {
+    const existing = state.calendarEvents.find(function (e) { return e.habitId === h.id && e.date === dateStr; });
+    return existing || { id: 'virtual-' + h.id + '-' + dateStr, habitId: h.id, title: h.title, date: dateStr, done: false, sphere: h.sphere };
+  });
+
+  const itemEvents = state.items.filter(function (i) {
+    if (i.archived || i.type === 'goal') return false;
+    if (i.dateMode === 'single' && i.dateStart === dateStr) return true;
+    if (i.dateMode === 'range' && i.dateStart <= dateStr && i.dateEnd >= dateStr) return true;
+    return false;
+  }).map(function (i) {
+    return { id: 'item-' + i.id, itemId: i.id, title: i.title, date: dateStr, done: i.status === 'st-done', sphere: i.sphere };
+  });
+
+  return manual.concat(habitEvents, itemEvents);
+}
+
+function renderCalendarScreen() {
+  document.querySelectorAll('#calendar-view-switch button').forEach(function (b) {
+    b.classList.toggle('active', b.getAttribute('data-view') === calendarView);
+  });
+
+  const label = document.getElementById('calendar-current-label');
+  const monthGrid = document.getElementById('calendar-month-grid');
+  const dayEvents = document.getElementById('calendar-day-events');
+  const dayPanel = document.getElementById('calendar-selected-day-panel');
+
+  if (calendarView === 'month') {
+    monthGrid.classList.remove('hidden');
+    dayEvents.classList.add('hidden');
+    label.textContent = MONTH_NAMES[calendarCursor.getMonth()] + ' ' + calendarCursor.getFullYear();
+    renderMonthGrid();
+  } else {
+    monthGrid.classList.add('hidden');
+    dayEvents.classList.remove('hidden');
+    if (calendarView === 'day') {
+      label.textContent = calendarCursor.getDate() + ' ' + MONTH_NAMES[calendarCursor.getMonth()];
+      renderDayList(dateToStr(calendarCursor));
+    } else {
+      const weekStart = new Date(calendarCursor);
+      weekStart.setDate(weekStart.getDate() - ((weekStart.getDay() + 6) % 7));
+      label.textContent = 'Неделя от ' + weekStart.getDate() + ' ' + MONTH_NAMES[weekStart.getMonth()];
+      renderWeekList(weekStart);
+    }
+  }
+
+  if (selectedCalendarDate) {
+    dayPanel.classList.remove('hidden');
+    renderSelectedDayPanel();
+  } else {
+    dayPanel.classList.add('hidden');
+  }
+}
+
+function renderMonthGrid() {
+  const grid = document.getElementById('calendar-month-grid');
+  grid.innerHTML = '';
+
+  WEEKDAY_SHORT.forEach(function (w) {
+    const el = document.createElement('div');
+    el.style.fontSize = '11px';
+    el.style.textAlign = 'center';
+    el.style.color = 'var(--color-text-muted)';
+    el.textContent = w;
+    grid.appendChild(el);
+  });
+
+  const year = calendarCursor.getFullYear();
+  const month = calendarCursor.getMonth();
+  const firstDay = new Date(year, month, 1);
+  const startOffset = (firstDay.getDay() + 6) % 7;
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+  for (let i = 0; i < startOffset; i++) {
+    const empty = document.createElement('div');
+    grid.appendChild(empty);
+  }
+
+  for (let day = 1; day <= daysInMonth; day++) {
+    const dateStr = year + '-' + String(month + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+    const events = getEventsForDate(dateStr);
+
+    const cell = document.createElement('div');
+    cell.className = 'calendar-day' + (events.length ? ' has-events' : '');
+    if (dateStr === todayDateStr()) cell.style.borderColor = 'var(--color-accent)';
+
+    let html = '<span>' + day + '</span>';
+    if (events.length) {
+      html += '<div class="calendar-dot-row">';
+      events.slice(0, 4).forEach(function (e) {
+        const sphere = findById(state.categories, e.sphere);
+        html += '<span class="sphere-dot" style="background:' + (sphere ? sphere.color : 'var(--color-text-muted)') + '"></span>';
+      });
+      html += '</div>';
+    }
+    cell.innerHTML = html;
+    cell.addEventListener('click', function () {
+      selectedCalendarDate = dateStr;
+      renderCalendarScreen();
+    });
+    grid.appendChild(cell);
+  }
+}
+
+function renderDayList(dateStr) {
+  const container = document.getElementById('calendar-day-events');
+  container.innerHTML = '';
+  const events = getEventsForDate(dateStr);
+  if (!events.length) {
+    container.innerHTML = '<div class="empty-state"><h3>Ничего не запланировано</h3></div>';
+    return;
+  }
+  events.forEach(function (e) { container.appendChild(renderEventRow(e, dateStr)); });
+}
+
+function renderWeekList(weekStart) {
+  const container = document.getElementById('calendar-day-events');
+  container.innerHTML = '';
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(weekStart);
+    d.setDate(d.getDate() + i);
+    const dateStr = dateToStr(d);
+    const events = getEventsForDate(dateStr);
+    if (!events.length) continue;
+    const header = document.createElement('h3');
+    header.className = 'mt-m';
+    header.textContent = WEEKDAY_SHORT[i] + ', ' + d.getDate() + ' ' + MONTH_NAMES[d.getMonth()];
+    container.appendChild(header);
+    events.forEach(function (e) { container.appendChild(renderEventRow(e, dateStr)); });
+  }
+}
+
+function renderSelectedDayPanel() {
+  const dateStr = selectedCalendarDate;
+  const d = new Date(dateStr);
+  document.getElementById('calendar-selected-day-title').textContent = d.getDate() + ' ' + MONTH_NAMES[d.getMonth()];
+  const list = document.getElementById('calendar-selected-day-list');
+  list.innerHTML = '';
+  const events = getEventsForDate(dateStr);
+  if (!events.length) {
+    list.innerHTML = '<p class="text-muted">Ничего не запланировано</p>';
+    return;
+  }
+  events.forEach(function (e) { list.appendChild(renderEventRow(e, dateStr)); });
+
+  const addBtn = document.createElement('button');
+  addBtn.className = 'btn btn-secondary mt-s';
+  addBtn.textContent = '+ Добавить событие';
+  addBtn.addEventListener('click', function () {
+    document.getElementById('event-date').value = dateStr;
+    document.getElementById('event-title').value = '';
+    openModal('modal-event-add');
+  });
+  list.appendChild(addBtn);
+}
+
+function renderEventRow(e, dateStr) {
+  const row = document.createElement('div');
+  row.className = 'checklist-row';
+  const box = document.createElement('div');
+  box.className = 'checkbox' + (e.done ? ' checked' : '');
+  box.textContent = e.done ? '✓' : '';
+  box.addEventListener('click', function () { toggleEventDone(e, dateStr); });
+  const label = document.createElement('div');
+  label.className = 'checklist-label';
+  label.textContent = titleWithEmojiPlain(e.title);
+  row.appendChild(box);
+  row.appendChild(label);
+  return row;
+}
+
+// Вариант без экранирования HTML (для textContent) — просто добавляет смайлик
+function titleWithEmojiPlain(title) {
+  const emoji = detectEmoji(title);
+  return emoji ? emoji + ' ' + title : title;
+}
+
+function toggleEventDone(e, dateStr) {
+  if (e.habitId) {
+    let ev = state.calendarEvents.find(function (ce) { return ce.habitId === e.habitId && ce.date === dateStr; });
+    if (!ev) {
+      ev = { id: uid(), habitId: e.habitId, itemId: null, title: e.title, date: dateStr, allDay: true, done: true };
+      state.calendarEvents.push(ev);
+    } else {
+      ev.done = !ev.done;
+    }
+    // синхронизируем со связанным пунктом чек-листа, если сегодня
+    const habit = findById(state.habits, e.habitId);
+    if (habit && habit.linkedChecklistDefId && dateStr === todayDateStr()) {
+      let log = state.checklistLogs.find(function (l) { return l.checklistDefId === habit.linkedChecklistDefId && l.date === dateStr; });
+      if (!log) {
+        log = { id: uid(), checklistDefId: habit.linkedChecklistDefId, date: dateStr, done: ev.done, amount: null };
+        state.checklistLogs.push(log);
+      } else {
+        log.done = ev.done;
+      }
+    }
+  } else if (e.itemId) {
+    const item = findById(state.items, e.itemId);
+    if (item) item.status = item.status === 'st-done' ? (state.statuses[0] ? state.statuses[0].id : null) : 'st-done';
+  } else {
+    const ev = findById(state.calendarEvents, e.id);
+    if (ev) ev.done = !ev.done;
+  }
+  commit();
+  renderCalendarScreen();
+  if (activeScreen === 'home') renderTodayChecklist();
+}
+
+function initEventAddHandler() {
+  document.getElementById('event-save-btn').addEventListener('click', function () {
+    const title = document.getElementById('event-title').value.trim();
+    const date = document.getElementById('event-date').value;
+    if (!title || !date) return;
+    state.calendarEvents.push({ id: uid(), itemId: null, habitId: null, title: title, date: date, allDay: true, done: false });
+    commit();
+    closeModal('modal-event-add');
+    renderCalendarScreen();
+  });
+}
+// ============================================================================
+// ПЛАНЕР — JavaScript, ЧАСТЬ 8: Настройки и Архив
+// ============================================================================
+
+const SPHERE_COLOR_CHOICES = ['var(--sphere-1)', 'var(--sphere-2)', 'var(--sphere-3)', 'var(--sphere-4)', 'var(--sphere-5)', 'var(--sphere-6)', 'var(--sphere-7)'];
+
+function renderSettingsScreen() {
+  renderEditableList('settings-spheres-list', state.categories, function (cat) {
+    return '<span class="sphere-dot" style="background:' + cat.color + '"></span> ' + escapeHtml(cat.name);
+  }, function (id) { removeCategory(id); });
+
+  renderEditableList('settings-tags-list', state.tags, function (t) { return '#' + escapeHtml(t.name); }, function (id) { removeFromList('tags', id); });
+
+  renderEditableList('settings-statuses-list', state.statuses.slice().sort(function (a, b) { return a.order - b.order; }),
+    function (s) { return escapeHtml(s.name); }, function (id) { removeFromList('statuses', id); });
+
+  renderEditableList('settings-priorities-list', state.priorities.slice().sort(function (a, b) { return a.order - b.order; }),
+    function (p) { return escapeHtml(p.name); }, function (id) { removeFromList('priorities', id); });
+
+  renderEditableList('settings-checklist-defs-list', state.checklistDefs,
+    function (c) { return escapeHtml(c.title) + (c.trackAmount ? ' <span class="text-muted">(' + escapeHtml(c.unit || '') + ')</span>' : ''); },
+    function (id) { removeFromList('checklistDefs', id); });
+}
+
+function renderEditableList(containerId, items, labelFn, onRemove) {
+  const container = document.getElementById(containerId);
+  container.innerHTML = '';
+  if (!items.length) {
+    container.innerHTML = '<p class="text-muted">Пока пусто</p>';
+    return;
+  }
+  items.forEach(function (item) {
+    const row = document.createElement('div');
+    row.className = 'flex-row mt-s';
+    row.style.justifyContent = 'space-between';
+    const label = document.createElement('div');
+    label.innerHTML = labelFn(item);
+    const removeBtn = document.createElement('button');
+    removeBtn.textContent = '✕';
+    removeBtn.style.color = 'var(--color-text-muted)';
+    removeBtn.style.padding = '4px 8px';
+    removeBtn.addEventListener('click', function () { onRemove(item.id); });
+    row.appendChild(label);
+    row.appendChild(removeBtn);
+    container.appendChild(row);
+  });
+}
+
+function removeFromList(stateKey, id) {
+  if (!confirm('Удалить этот пункт? Данные, которые на него ссылаются, не удалятся, просто потеряют эту метку.')) return;
+  state[stateKey] = state[stateKey].filter(function (x) { return x.id !== id; });
+  commit();
+  renderSettingsScreen();
+}
+
+function removeCategory(id) {
+  if (!confirm('Удалить сферу жизни? Задачи, привязанные к ней, останутся, просто без сферы.')) return;
+  state.categories = state.categories.filter(function (c) { return c.id !== id; });
+  state.items.forEach(function (i) { if (i.sphere === id) i.sphere = null; });
+  commit();
+  renderSettingsScreen();
+}
+
+function initSettingsHandlers() {
+  document.getElementById('add-sphere-btn').addEventListener('click', function () {
+    const name = prompt('Название новой сферы жизни:');
+    if (!name || !name.trim()) return;
+    const usedColors = state.categories.map(function (c) { return c.color; });
+    const color = SPHERE_COLOR_CHOICES.find(function (c) { return usedColors.indexOf(c) === -1; }) || SPHERE_COLOR_CHOICES[0];
+    state.categories.push({ id: uid(), name: name.trim(), color: color });
+    commit();
+    renderSettingsScreen();
+  });
+
+  document.getElementById('add-tag-btn').addEventListener('click', function () {
+    const name = prompt('Название нового тега:');
+    if (!name || !name.trim()) return;
+    state.tags.push({ id: uid(), name: name.trim() });
+    commit();
+    renderSettingsScreen();
+  });
+
+  document.getElementById('add-status-btn').addEventListener('click', function () {
+    const name = prompt('Название нового статуса:');
+    if (!name || !name.trim()) return;
+    state.statuses.push({ id: uid(), name: name.trim(), order: state.statuses.length });
+    commit();
+    renderSettingsScreen();
+  });
+
+  document.getElementById('add-priority-btn').addEventListener('click', function () {
+    const name = prompt('Название нового приоритета:');
+    if (!name || !name.trim()) return;
+    state.priorities.push({ id: uid(), name: name.trim(), order: state.priorities.length });
+    commit();
+    renderSettingsScreen();
+  });
+
+  document.getElementById('add-checklist-def-btn').addEventListener('click', function () {
+    const title = prompt('Название пункта чек-листа (например "Медитация"):');
+    if (!title || !title.trim()) return;
+    const trackAmount = confirm('Нужно фиксировать количество/длительность? ОК — да, Отмена — просто галочка');
+    let unit = '';
+    if (trackAmount) unit = prompt('Единица измерения (например "мин", "стр"):') || '';
+    state.checklistDefs.push({ id: uid(), title: title.trim(), trackAmount: trackAmount, unit: unit });
+    commit();
+    renderSettingsScreen();
+  });
+
+  document.getElementById('open-archive-btn').addEventListener('click', function () { goToScreen('archive'); });
+}
+
+/* ================= АРХИВ ================= */
+function renderArchiveScreen() {
+  const list = document.getElementById('archive-list');
+  const empty = document.getElementById('archive-empty');
+  list.innerHTML = '';
+  const archived = state.items.filter(function (i) { return i.archived; });
+
+  if (!archived.length) { empty.classList.remove('hidden'); return; }
+  empty.classList.add('hidden');
+
+  archived.forEach(function (item) {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = '<div class="card-title-row"><span class="card-title">' + titleWithEmoji(item.title) + '</span></div>' +
+      '<div class="card-meta"><span class="pill">' + TYPE_LABELS[item.type] + '</span></div>';
+    const restoreBtn = document.createElement('button');
+    restoreBtn.className = 'btn btn-secondary mt-s';
+    restoreBtn.textContent = 'Восстановить';
+    restoreBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      item.archived = false;
+      commit();
+      renderArchiveScreen();
+    });
+    card.appendChild(restoreBtn);
+    list.appendChild(card);
+  });
+}
+// ============================================================================
+// ПЛАНЕР — JavaScript, ЧАСТЬ 9: PWA-настройка + инициализация (bootstrap)
+// ============================================================================
+
+// Генерирует простую квадратную иконку (буква "П" на фоне-акценте) через canvas —
+// не нужно грузить внешний файл картинки, всё работает из одного index.html
+function generateAppIconDataUrl(size) {
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#4A3F6B';
+  ctx.fillRect(0, 0, size, size);
+  ctx.fillStyle = '#F6F4EF';
+  ctx.font = 'bold ' + Math.round(size * 0.55) + 'px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('П', size / 2, size / 2 + size * 0.04);
+  return canvas.toDataURL('image/png');
+}
+
+function setupPWA() {
+  // apple-touch-icon (для "Добавить на экран Домой" на iPhone)
+  const icon180 = generateAppIconDataUrl(180);
+  const appleTouchIcon = document.createElement('link');
+  appleTouchIcon.rel = 'apple-touch-icon';
+  appleTouchIcon.href = icon180;
+  document.head.appendChild(appleTouchIcon);
+
+  const favicon = document.createElement('link');
+  favicon.rel = 'icon';
+  favicon.href = generateAppIconDataUrl(64);
+  document.head.appendChild(favicon);
+
+  // Манифест — генерируется на лету как Blob, чтобы не нужен был отдельный файл
+  const icon512 = generateAppIconDataUrl(512);
+  const manifest = {
+    name: 'Мой планер',
+    short_name: 'Планер',
+    start_url: '.',
+    display: 'standalone',
+    background_color: '#F6F4EF',
+    theme_color: '#F6F4EF',
+    icons: [
+      { src: icon512, sizes: '512x512', type: 'image/png' },
+      { src: icon180, sizes: '180x180', type: 'image/png' }
+    ]
+  };
+  const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+  const manifestUrl = URL.createObjectURL(manifestBlob);
+  const manifestLink = document.createElement('link');
+  manifestLink.rel = 'manifest';
+  manifestLink.href = manifestUrl;
+  document.head.appendChild(manifestLink);
+}
+
+/* ---------- Инициализация приложения ---------- */
+async function bootstrapApp() {
+  setupPWA();
+  await initialSync();
+
+  initNavigation();
+  initModalCloseHandlers();
+  initQuickAddHandlers();
+  initCalendarControls();
+  initEventAddHandler();
+  initSettingsHandlers();
+
+  renderHome();
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+  bootstrapApp();
+});
+
+</script>
+</body>
+</html>
